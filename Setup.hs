@@ -5,7 +5,7 @@
 {- OPTIONS_GHC -Wall #-}
 
 #ifndef MIN_VERSION_Cabal
-#define MIN_VERSION_Cabal(x,y,z) 0 
+#define MIN_VERSION_Cabal(x,y,z) 0
 #endif
 
 import Control.Exception (IOException, catch)
@@ -16,6 +16,13 @@ import Distribution.Simple
 import Distribution.Simple.LocalBuildInfo
 import Distribution.Simple.Program
 import Distribution.Verbosity
+
+#if MIN_VERSION_Cabal(3,14,0)
+import Distribution.Utils.Path (makeSymbolicPath)
+#else
+makeSymbolicPath :: String -> String
+makeSymbolicPath = id
+#endif
 
 -- A Cabal 1.16 vs 1.18 compatibility hack, as in 1.18
 -- findProgramLocation has a new (unused in this case) parameter.
@@ -79,13 +86,13 @@ mysqlBuildInfo lbi = do
                 else []
 
   return emptyBuildInfo {
-    extraLibDirs = map (drop 2) . filter ("-L" `isPrefixOf`) $
+    extraLibDirs = map (makeSymbolicPath . drop 2) . filter ("-L" `isPrefixOf`) $
                    nub (libsSys ++ libs)
   , extraLibs = map (drop 2) . filter ("-l" `isPrefixOf`) .
                 filter (/= "-lmygcc") $
                 filter (/= "-lmysqlclient_r") $
                 nub (libsSys ++ libs ++ libsR)
-  , includeDirs = map (drop 2) include
+  , includeDirs = map (makeSymbolicPath . drop 2) include
   }
   where
     -- Recover from an error by returning an empty list.
