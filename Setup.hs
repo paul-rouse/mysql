@@ -15,6 +15,7 @@ import Distribution.PackageDescription
 import Distribution.Simple
 import Distribution.Simple.LocalBuildInfo
 import Distribution.Simple.Program
+import Distribution.Utils.Path (unsafeMakeSymbolicPath)
 import Distribution.Verbosity
 
 -- A Cabal 1.16 vs 1.18 compatibility hack, as in 1.18
@@ -79,13 +80,13 @@ mysqlBuildInfo lbi = do
                 else []
 
   return emptyBuildInfo {
-    extraLibDirs = map (drop 2) . filter ("-L" `isPrefixOf`) $
+    extraLibDirs = map (unsafeMakeSymbolicPath . drop 2) . filter ("-L" `isPrefixOf`) $
                    nub (libsSys ++ libs)
   , extraLibs = map (drop 2) . filter ("-l" `isPrefixOf`) .
                 filter (/= "-lmygcc") $
                 filter (/= "-lmysqlclient_r") $
                 nub (libsSys ++ libs ++ libsR)
-  , includeDirs = map (drop 2) include
+  , includeDirs = map (unsafeMakeSymbolicPath . drop 2) include
   }
   where
     -- Recover from an error by returning an empty list.
